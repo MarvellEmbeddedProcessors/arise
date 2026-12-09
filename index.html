@@ -75,7 +75,7 @@
         This tutorial introduces simulation-driven methodologies for studying and designing next-generation AI
         infrastructure. Participants will learn the fundamentals of distributed AI training and inference,
         understand the role of communication and memory bottlenecks, and gain hands-on experience using
-        Astra-Sim and related simulation frameworks. The tutorial further covers emerging research directions in
+        simulation frameworks. The tutorial further covers emerging research directions in
         AI fabrics, memory disaggregation, large-scale model serving, and memory-semantic networking.
       </p>
       <p class="lead">
@@ -90,7 +90,7 @@
           <ul class="check-list">
             <li>Introduce the architecture of modern AI infrastructure.</li>
             <li>Explain communication and memory bottlenecks in large-scale AI systems.</li>
-            <li>Provide hands-on experience using Astra-Sim and LLM-Serving-Sim for modeling AI workloads.</li>
+            <li>Provide hands-on experience in modeling AI workloads.</li>
             <li>Discuss emerging research opportunities in memory-semantic fabrics, AI networking, and disaggregated AI infrastructure, and demonstrate how simulation can be used for such research problems.</li>
           </ul>
         </div>
@@ -122,9 +122,9 @@
           <span class="topic-index">Part I</span>
           <h3>AI Research Using Simulation Tools</h3>
           <ul>
-            <li>Why simulation-driven research matters for AI infrastructure</li>
-            <li>Overview of Astra-Sim and related simulation frameworks</li>
-            <li>Motivating case studies from industry-scale AI clusters</li>
+            <li>How much of ML training time the network takes, and the types of traffic in an AI cluster</li>
+            <li>Three walls: memory, compute and communication</li>
+            <li>Why one big network is hard: scale, failures and cost</li>
           </ul>
         </div>
         <div class="card topic-card">
@@ -133,14 +133,13 @@
           <ul>
             <li>Data, Tensor, Pipeline, and Expert Parallelism</li>
             <li>Collective communication primitives</li>
-            <li>AI communication fabrics: InfiniBand, Ultra Ethernet, NVLink / UALink, RDMA</li>
           </ul>
         </div>
         <div class="card topic-card">
           <span class="topic-index">Part III</span>
-          <h3>Hands-on: Fabric Performance Evaluation, UET vs RoCEv2</h3>
+          <h3>Hands-on: Fabric Performance Evaluation, RDMA and RoCEv2</h3>
           <ul>
-            <li>Model scale-up/scale-out AI cluster topologies under UET and RoCEv2 transports</li>
+            <li>Message passing over TCP versus RDMA; verbs and queue pairs</li>
             <li>Measure and compare collective communication latency, throughput, and congestion behavior</li>
             <li>Discuss trade-offs for next-generation AI fabric design choices</li>
           </ul>
@@ -182,15 +181,15 @@
             </tr>
             <tr>
               <td class="time-cell">Session 2<br><span class="time-tbd">Timing TBD</span></td>
-              <td>Quick Recap: Collectives &amp; Parallelization Strategies</td>
+              <td>Parallelism, Collective Communication, and RDMA/RoCEv2 Transport</td>
               <td>Ramanjeet Singh (Marvell), Sriram Vatala (Marvell)</td>
             </tr>
             <tr>
               <td class="time-cell">Session 3<br><span class="time-tbd">Timing TBD</span></td>
               <td>
-                <strong>Hands-on: Fabric Performance Evaluation — UET vs RoCEv2</strong>
+                <strong>Hands-on: Simulating RoCE</strong>
                 <ul class="table-sublist">
-                  <li>Model scale-up/scale-out AI cluster topologies under Ultra Ethernet (UET) and RoCEv2 transports</li>
+                  <li>Model scale-up/scale-out AI cluster topologies under RoCEv2 transport</li>
                   <li>Measure and compare collective communication latency, throughput, and congestion behavior</li>
                   <li>Discuss trade-offs for next-generation AI fabric design choices</li>
                 </ul>
@@ -296,7 +295,7 @@
         <div class="card resource-card">
           <div class="resource-icon">🧪</div>
           <h3>Hands-on Lab Guides</h3>
-          <p>Step-by-step guides for the Astra-Sim hands-on sessions.</p>
+          <p>Step-by-step guides for the hands-on sessions.</p>
           <span class="badge badge-muted">Coming soon</span>
         </div>
         <div class="card resource-card">
