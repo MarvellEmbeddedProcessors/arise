@@ -145,7 +145,11 @@ class QueueLoggerSampling : public QueueLogger, public EventSource {
     void doNextEvent();
     bool isTraffic() { return false;};
     static string event_to_str(RawLogEvent& event);
+    // opt-in (main_roce -log util): every sample also writes the cumulative number of bytes this queue has served,
+    // from which link utilisation over any interval is (delta bytes * 8) / (delta t * link rate)
+    static bool _log_served;
  private:
+    double _cumserved;
     BaseQueue* _queue;
     simtime_picosec _lastlook;
     simtime_picosec _period;

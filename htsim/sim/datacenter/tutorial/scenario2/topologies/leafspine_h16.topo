@@ -1,0 +1,19 @@
+# Scenario 2 topology: 2 leaf switches x 16 hosts, 16 spines, 100G everywhere, 1 us per link.
+# Every leaf has ONE uplink to EACH spine, so there are 16 equal-cost paths between the two leaves and the fabric is non-blocking.
+# Hosts 0..15 (leaf 0) send to hosts 16..31 (leaf 1).
+Nodes 32
+Tiers 2
+Podsize 32
+
+Tier 0
+Downlink_speed_Gbps 100
+Radix_Down 16
+Radix_Up 16
+Downlink_Latency_ns 1000
+Switch_Latency_ns 0
+
+Tier 1
+Downlink_speed_Gbps 100
+Radix_Down 2
+Downlink_Latency_ns 1000
+Switch_Latency_ns 0

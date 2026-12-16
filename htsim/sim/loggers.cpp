@@ -184,6 +184,7 @@ QueueLoggerSampling::QueueLoggerSampling(simtime_picosec period,
       _queue(NULL), _lastlook(0), _period(period), _lastq(0), 
       _seenQueueInD(false), _cumidle(0), _cumarr(0), _cumdrop(0)
 {        
+    _cumserved = 0;
     eventlist.sourceIsPendingRel(*this,0);
 }
 
@@ -216,7 +217,11 @@ QueueLoggerSampling::doNextEvent()
         _cumidle += timeAsSec(dt_ps); 
     _logfile->writeRecord(QUEUE_RECORD, _queue->get_id(), CUM_TRAFFIC, _cumarr,
                           _cumidle, _cumdrop);
+    if (_log_served)
+        _logfile->writeRecord(QUEUE_RECORD, _queue->get_id(), CUM_SERVED, _cumserved, 0, 0);
 }
+
+bool QueueLoggerSampling::_log_served = false;
 
 void
 QueueLoggerSampling::logQueue(BaseQueue& queue, QueueEvent ev, Packet &pkt) {
@@ -242,6 +247,7 @@ QueueLoggerSampling::logQueue(BaseQueue& queue, QueueEvent ev, Packet &pkt) {
     _lastlook = now;
     switch(ev) {
     case PKT_SERVICE: // we've just been working
+        _cumserved += pkt.size();
         break;
     case PKT_ENQUEUE:
         _cumarr += timeAsSec(queue.drainTime(&pkt));
@@ -302,6 +308,11 @@ string QueueLoggerSampling::event_to_str(RawLogEvent& event) {
     case Logger::QUEUE_RECORD:
         ss << " Type QUEUE_APPROX";
         ss << " ID " << event._id;
+        if (event._ev == QueueLogger::CUM_SERVED) {
+            ss << " Ev CUM_SERVED Bytes " << (long long)event._val1;
+            if (event._name!="") ss << " Name " << event._name;
+            break;
+        }
         assert(event._ev == QueueLogger::CUM_TRAFFIC);
         ss << " Ev CUM_TRAFFIC CumArr " << (int)event._val1
            << " CumIdle " << (int)event._val2 << " CumDrop " << (int)event._val3;

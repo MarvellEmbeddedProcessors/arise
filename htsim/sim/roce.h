@@ -49,6 +49,13 @@ public:
 
     static void setMinRTO(uint32_t min_rto_in_us) {_min_rto = timeFromUs((uint32_t)min_rto_in_us);}
 
+    // Entropy-value (EV) spraying.  0 (default) = classic RoCE: one random EV per flow, so all packets of a flow take
+    // the same ECMP path.  N > 0 = every packet gets an EV chosen by choose_ev() from {0..N-1}, so a flow is spread over
+    // many paths (needs the receiver to tolerate reordering: -out_of_order).  Set with -evs N in main_roce.
+    static void setNumEvs(uint32_t n) {_num_evs = n;}
+    static uint32_t _num_evs;
+    uint32_t choose_ev();
+
     void set_flowsize(uint64_t flow_size_in_bytes) {
         _flow_size = flow_size_in_bytes;
     }
@@ -89,6 +96,7 @@ public:
 
     uint32_t _acked_packets;
     uint32_t _pathid;
+    simtime_picosec _last_progress;   // last time the cumulative ACK moved (or the flow started / was un-paused): drives the RTO
 
     enum {PAUSED,READY};
 

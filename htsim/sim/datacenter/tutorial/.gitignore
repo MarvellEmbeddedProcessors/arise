@@ -1,0 +1,9 @@
+results/
+results_*/
+__pycache__/
+.venv/
+# the repo-wide .gitignore hides *.png; the tutorial figures are meant to be committed
+!**/figures/*.png
+!**/figures/examples/*.png
+# ... but your own exercise runs are not
+**/figures/compare_*.png

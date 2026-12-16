@@ -1,0 +1,11 @@
+--- a/sim/roce.cpp	2026-12-08 08:08:49.204554209 +0000
++++ b/sim/roce.cpp	2026-12-08 08:08:49.206554184 +0000
+@@ -276,7 +276,7 @@
+ uint32_t RoceSrc::choose_ev() {
+     if (_num_evs == 0)
+         return _pathid;            // classic RoCE: one fixed EV for the whole flow
+-    return random() % _num_evs;    // oblivious spraying: a fresh random EV for every packet
++    return (_pathid + _highest_sent) % _num_evs;   // round-robin over the EVs, starting at a random one
+ }
+ 
+ // Note: the data sequence number is the number of Byte1 of the packet, not the last byte.

@@ -1,0 +1,11 @@
+--- a/sim/roce.h	2026-12-08 08:08:29.435807102 +0000
++++ b/sim/roce.h	2026-12-08 08:08:29.438807064 +0000
+@@ -22,7 +22,7 @@
+ #include "modular_vector.h"
+ 
+ #define timeInf 0
+-#define roceMaxReorder 64
++#define roceMaxReorder 256
+ 
+ //min RTO bound in us
+ // *** don't change this default - override it by calling RoceSrc::setMinRTO()

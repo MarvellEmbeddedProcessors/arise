@@ -1,0 +1,4 @@
+# Only needed for parsing/plotting (the simulations themselves have no Python dependency).
+# Deliberately unpinned: the repo-wide requirements.txt pins old versions that do not install on recent Pythons.
+numpy
+matplotlib

@@ -7,6 +7,7 @@
 
 uint64_t LosslessInputQueue::_high_threshold = 0;
 uint64_t LosslessInputQueue::_low_threshold = 0;
+uint64_t LosslessInputQueue::_pause_frames_sent = 0;
 
 LosslessInputQueue::LosslessInputQueue(EventList& eventlist)
     : Queue(speedFromGbps(1),Packet::data_packet_size()*2000,eventlist,NULL),
@@ -108,6 +109,9 @@ void LosslessInputQueue::sendPause(unsigned int wait){
     uint32_t switchID = 0;
     if (_switch)
         switchID = getSwitch()->getID();
+
+    if (wait > 0)
+        _pause_frames_sent++;
 
     EthPausePacket* pkt = EthPausePacket::newpkt(wait,switchID);
 

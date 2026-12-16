@@ -47,7 +47,7 @@ int DEFAULT_NODES = 432;
 EventList eventlist;
 
 void exit_error(char* progr) {
-    cout << "Usage " << progr << " [-nodes N]\n\t[-q queue_size]\n\t[-queue_type composite|random|lossless|lossless_input|]\n\t[-tm traffic_matrix_file]\n\t[-strat route_strategy (single,\n\tecmp_host,ecmp_ar,\n\tecmp_host_ar ar_thresh)]\n\t[-log log_level]\n\t[-seed random_seed]\n\t[-end end_time_in_usec]\n\t[-mtu MTU]\n\t[-hop_latency x] per hop wire latency in us,default 1\n\t[-switch_latency x] switching latency in us, default 0\n\t[-start_delta] time in us to randomly delay the start of connections\n\t[-pfc_thresholds low high]" << endl;
+    cout << "Usage " << progr << " [-nodes N]\n\t[-q queue_size]\n\t[-queue_type composite|random|lossless|lossless_input|]\n\t[-tm traffic_matrix_file]\n\t[-strat route_strategy (single,\n\tecmp_host,ecmp_ar,\n\tecmp_host_ar ar_thresh)]\n\t[-log log_level]\n\t[-seed random_seed]\n\t[-end end_time_in_usec]\n\t[-mtu MTU]\n\t[-hop_latency x] per hop wire latency in us,default 1\n\t[-switch_latency x] switching latency in us, default 0\n\t[-start_delta] time in us to randomly delay the start of connections\n\t[-pfc_thresholds low high]\n\t[-evs N] spray every packet over N entropy values (default 0 = one path per flow; use with -out_of_order)\n\t[-log sink|traffic|switch|tor_downqueue|tor_upqueue|queue_usage|util]" << endl;
     exit(1);
 }
 
@@ -173,6 +173,10 @@ int main(int argc, char **argv) {
             } else if (!strcmp(argv[i+1], "queue_usage")) {
                 cout << "logging queue usage\n";
                 log_queue_usage = true;
+            } else if (!strcmp(argv[i+1], "util")) {
+                cout << "logging link utilisation (bytes served) of the queues\n";
+                log_tor_upqueue = true;
+                QueueLoggerSampling::_log_served = true;
             } else {
                 exit_error(argv[0]);
             }
@@ -206,6 +210,11 @@ int main(int argc, char **argv) {
         } else if (!strcmp(argv[i],"-paths")){
             path_entropy_size = atoi(argv[i+1]);
             cout << "no of paths " << path_entropy_size << endl;
+            i++;
+        } else if (!strcmp(argv[i],"-evs")){
+            // per-packet entropy-value spraying over N values (0 = off: one path per flow). Use with -out_of_order.
+            RoceSrc::setNumEvs(atoi(argv[i+1]));
+            cout << "Spraying every packet over " << atoi(argv[i+1]) << " entropy values" << endl;
             i++;
         } else if (!strcmp(argv[i],"-hop_latency")){
             hop_latency = timeFromUs(atof(argv[i+1]));
@@ -642,11 +651,17 @@ int main(int argc, char **argv) {
 
     cout << "Done" << endl;
     int new_pkts = 0, rtx_pkts = 0;
+    uint64_t sent_pkts = 0, nacks = 0;
     for (size_t ix = 0; ix < roce_srcs.size(); ix++) {
         new_pkts += roce_srcs[ix]->_new_packets_sent;
         rtx_pkts += roce_srcs[ix]->_rtx_packets_sent;
+        sent_pkts += roce_srcs[ix]->_packets_sent;
+        nacks += roce_srcs[ix]->_nacks_received;
     }
     cout << "New: " << new_pkts << " Rtx: " << rtx_pkts << endl;
+    cout << "Sent: " << sent_pkts << " NACKs: " << nacks << endl;
+    cout << "PFC pause frames: " << LosslessInputQueue::_pause_frames_sent
+         << " RTOs: " << RoceSrc::_global_rto_count << endl;
 
     /*list <const Route*>::iterator rt_i;
       int counts[10]; int hop;

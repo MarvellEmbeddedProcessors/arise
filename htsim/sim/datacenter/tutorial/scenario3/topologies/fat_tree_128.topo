@@ -1,0 +1,33 @@
+# Tutorial topology: 3-tier FatTree with 128 hosts, 100 Gb/s everywhere, 1 us per link, full bisection bandwidth (1:1)
+#
+#   pod  = 8 ToR switches x 8 hosts = 64 hosts, plus 8 aggregation switches
+#   2 pod(s), 64 core switches -> between two hosts in different pods there are 8 x 8 = 64 equal-cost paths
+#   (the three sizes of this tutorial, 128 / 512 / 1024 hosts, use the same switch radix, so the number of paths
+#    stays the same and only the number of flows that compete for them grows)
+Nodes 128
+Tiers 3
+Podsize 64
+
+Tier 0
+Oversubscribed 1
+Downlink_speed_Gbps 100
+Radix_Down 8
+Radix_Up 8
+Downlink_Latency_ns 1000
+Switch_Latency_ns 0
+
+Tier 1
+Oversubscribed 1
+Downlink_speed_Gbps 100
+Radix_Down 8
+Radix_Up 8
+Downlink_Latency_ns 1000
+Switch_Latency_ns 0
+Bundle 1
+
+Tier 2
+Downlink_speed_Gbps 100
+Radix_Down 2
+Downlink_Latency_ns 1000
+Switch_Latency_ns 0
+Bundle 1

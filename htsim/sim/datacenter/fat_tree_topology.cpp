@@ -131,7 +131,13 @@ void FatTreeTopologyCfg::initialize(uint32_t tiers, uint32_t no_of_nodes, linksp
                                     queue_type q, queue_type snd) {
     set_tiers(tiers);
     set_linkspeeds(linkspeed);
-    set_queue_sizes(queuesize);
+    // When the topology is loaded from a file (-topo), read_cfg() has already
+    // set the per-tier queue sizes and we are called with queuesize == 0.
+    // Don't clobber them, otherwise check_consistency() fails with
+    // "Missing queue_up for tier 0".
+    if (queuesize != 0 || !_from_file) {
+        set_queue_sizes(queuesize);
+    }
     if ((latency != 0 || switch_latency != 0)) {
         for (int tier = TOR_TIER; tier <= CORE_TIER; tier++) {
             if ((_link_latencies[tier] != 0 && _link_latencies[tier] != latency)

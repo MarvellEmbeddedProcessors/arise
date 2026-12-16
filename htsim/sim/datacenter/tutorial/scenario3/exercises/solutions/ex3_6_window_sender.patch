@@ -1,0 +1,16 @@
+--- a/sim/roce.cpp	2026-12-08 08:15:17.316587652 +0000
++++ b/sim/roce.cpp	2026-12-08 08:15:17.320587601 +0000
+@@ -355,6 +355,13 @@
+         return;
+     }
+ 
++    // Do not run ahead of the receiver's reorder buffer: it drops anything more than roceMaxReorder past the
++    // cumulative ACK.  If the window is full, wait one packet time and look again.
++    if (_highest_sent - _last_acked >= roceMaxReorder - 1) {
++        eventlist().sourceIsPending(*this, eventlist().now() + _packet_spacing);
++        return;
++    }
++
+     if (_time_last_sent==0 || eventlist().now() - _time_last_sent >= _packet_spacing){
+         send_packet();
+         _time_last_sent = eventlist().now();

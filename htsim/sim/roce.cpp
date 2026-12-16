@@ -26,6 +26,7 @@ bool RoceSink::ooo_enabled = false;
    large incasts. */
 uint32_t RoceSrc::_global_node_count = 0;
 uint32_t RoceSrc::_global_rto_count = 0;
+uint32_t RoceSrc::_num_evs = 0;
 
 /* _min_rto can be tuned using SetMinRTO. Don't change it here.  */
 simtime_picosec RoceSrc::_min_rto = timeFromUs((uint32_t)DEFAULT_RTO_MIN);
@@ -38,6 +39,7 @@ RoceSrc::RoceSrc(RoceLogger* logger, TrafficLogger* pktlogger, EventList &eventl
 
     _stop_time = 0;
     _flow_started = false;
+    _last_progress = 0;
     _base_rtt = timeInf;
     _acked_packets = 0;
     _packets_sent = 0;
@@ -106,6 +108,7 @@ void RoceSrc::log_me() {
 void RoceSrc::startflow(){
     cout << "startflow " << _flow._name << " at " << timeAsUs(eventlist().now()) << endl;
     _flow_started = true;
+    _last_progress = eventlist().now();
     _highest_sent = 0;
     _last_acked = 0;
     
@@ -131,7 +134,8 @@ void RoceSrc::connect(Route* routeout, Route* routeback, RoceSink& sink, simtime
 
     if (starttime != TRIGGER_START) {
         //cout << "scheduling start at " << starttime << " now is " << timeAsUs(eventlist().now())<< endl;
-        eventlist().sourceIsPending(*this,timeFromUs((double)starttime));
+        // starttime is already in picoseconds (connection matrices store picoseconds)
+        eventlist().sourceIsPending(*this,starttime);
         //startflow();
     }
     else cout << "TRIGGER START " << _nodename << endl; 
@@ -198,6 +202,7 @@ void RoceSrc::processAck(const RoceAck& ack) {
         // the cumulative ack, but we'll get an ACK or NACK anyway in
         // due course.
         _last_acked = ackno;
+        _last_progress = eventlist().now();
     }
     if (_logger) _logger->logRoce(*this, RoceLogger::ROCE_RCV);
 
@@ -225,6 +230,7 @@ void RoceSrc::processPause(const EthPausePacket& p) {
         //we are allowed to send!
         //assert(_state_send != READY);
         _state_send = READY;
+        _last_progress = eventlist().now();   // being paused is not a reason to time out
         cout << "Source " << str() << " RESUME " << timeAsUs(eventlist().now()) << endl;
         eventlist().sourceIsPendingRel(*this,0);
     }
@@ -252,7 +258,6 @@ void RoceSrc::receivePacket(Packet& pkt)
         pkt.free();
         return;
     case ROCENACK: 
-        _nacks_received++;
         processNack((const RoceNack&)pkt);
         pkt.free();
         return;
@@ -264,6 +269,14 @@ void RoceSrc::receivePacket(Packet& pkt)
     default:
         abort();
     }
+}
+
+// Which entropy value (EV) does the next packet carry?  The switches hash (flow id, EV, per-switch salt) to pick
+// the next hop, so the number of different EVs a flow uses bounds the number of different paths it can use.
+uint32_t RoceSrc::choose_ev() {
+    if (_num_evs == 0)
+        return _pathid;            // classic RoCE: one fixed EV for the whole flow
+    return random() % _num_evs;    // oblivious spraying: a fresh random EV for every packet
 }
 
 // Note: the data sequence number is the number of Byte1 of the packet, not the last byte.
@@ -291,7 +304,7 @@ void RoceSrc::send_packet() {
     p = RocePacket::newpkt(_flow, *_route, _highest_sent+1, _mss, false, last_packet,_dstaddr);
     
     assert(p);
-    p->set_pathid(_pathid);
+    p->set_pathid(choose_ev());
 
     p->flow().logTraffic(*p,*this,TrafficLogger::PKT_CREATESEND);
     p->set_ts(eventlist().now());
@@ -324,6 +337,16 @@ void RoceSrc::doNextEvent() {
 
         cout << "PAUSE" << endl;
         return;
+    }
+
+    // Retransmission timeout (go-back-N).  The receiver silently drops a packet that arrives further than
+    // roceMaxReorder ahead of the cumulative ACK, and only NACKs the first such event; if nothing follows that could
+    // trigger another NACK, only a timer recovers the flow.  (Without it such flows just hang forever.)
+    if (!_done && _last_acked * _mss < _flow_size && eventlist().now() - _last_progress > _min_rto) {
+        _rtx_packets_sent += _highest_sent - _last_acked;
+        _global_rto_count++;
+        _highest_sent = _last_acked;
+        _last_progress = eventlist().now();
     }
 
     if (_flow_size && _highest_sent >= _flow_size) { 
@@ -416,7 +439,7 @@ void RoceSink::receivePacket(Packet& pkt) {
             _epsn_rx_bitmap[seqno] = 1;
             _out_of_order_count++;
 
-            cout << this << " ooo count+ " << _out_of_order_count << endl;
+            if (_log_me) cout << this << " ooo count+ " << _out_of_order_count << endl;
 
             pkt.flow().logTraffic(pkt,*this,TrafficLogger::PKT_RCVDESTROY);
             p->free();
@@ -445,7 +468,7 @@ void RoceSink::receivePacket(Packet& pkt) {
                 _cumulative_ack ++;
                 _epsn_rx_bitmap[_cumulative_ack] = 0;
                 _out_of_order_count--;
-                cout << this << " ooo count- " << _out_of_order_count << endl;
+                if (_log_me) cout << this << " ooo count- " << _out_of_order_count << endl;
             }
         }
         if (_nack_sent) 
